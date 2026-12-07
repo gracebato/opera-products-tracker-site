@@ -1,0 +1,32 @@
+{
+  "label": "Global",
+  "start": "2026-11-21",
+  "stop": "2026-12-05",
+  "burst_source": "catalog",
+  "n_slcs": 11415,
+  "n_burst_acquisitions": 264751,
+  "rtc_missing": 8620,
+  "cslc_expected": 24340,
+  "cslc_missing": 0,
+  "rtc_duplicated": 526,
+  "cslc_duplicated": 160,
+  "failed_slcs": [],
+  "catalog_fallback_slcs": [
+    "S1D_IW_SLC__1SDV_20261120T235443_20261120T235510_005558_00AA45_095F"
+  ],
+  "baseline": {
+    "n_slcs": 30,
+    "n_slcs_unread": 0,
+    "n_bursts_annotation": 1460,
+    "n_bursts_catalog": 730,
+    "missing_from_catalog": 0,
+    "extra_in_catalog": 0
+  },
+  "as_of": "2026-12-07T06:02:39Z",
+  "generated": "2026-12-07 06:05 UTC",
+  "code": {
+    "opera_products_tracker": "1c0d955a556d69da709d8ff52f2203fa827d2dca",
+    "slc_rtc_lookup": "49daef2bc8c09a10430c52158cccac305d01f59b",
+    "opera_utils": "0.25.9"
+  }
+}

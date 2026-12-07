@@ -1,0 +1,12 @@
+{
+  "n_slcs": 30,
+  "n_slcs_unread": 0,
+  "n_bursts_annotation": 1460,
+  "n_bursts_catalog": 730,
+  "missing_from_catalog": 0,
+  "extra_in_catalog": 0,
+  "catalog_fallback_slcs": [
+    "S1D_IW_SLC__1SDV_20261120T235443_20261120T235510_005558_00AA45_095F"
+  ],
+  "failed_slcs": []
+}
