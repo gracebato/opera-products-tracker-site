@@ -1,10 +1,10 @@
 {
  "kind": "disp",
- "run_at": "2026-12-07 21:55 UTC",
+ "run_at": "2026-12-07 22:58 UTC",
  "frames": 1416,
  "products": 234403,
- "frames_missing": 67,
- "missing": 1053,
+ "frames_missing": 68,
+ "missing": 1061,
  "frames_break": 3,
  "breaks": 8,
  "planned_restarts": 242,
