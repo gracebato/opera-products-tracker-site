@@ -170,7 +170,7 @@ dl.defs dt { white-space: nowrap; } dl.defs dd { margin: 0; color: var(--muted);
         <dt><span class="pill s-none">No products</span></dt><dd>A frame with no DISP-S1 product in CMR at all. Most have no expected date yet (CBDB marks their dates <span class="mono">no_run</span>).</dd>
         <dt><span class="pill s-blk">Blackout</span></dt><dd>Inside the frame's snow blackout period in burst_db, so DISP-S1 skips it by design.</dd>
         <dt><span class="pill s-mute">S1D, before DISP-S1 start</span></dt><dd>Acquired by Sentinel-1D before <span class="s1d"></span>, when DISP-S1 started using its CSLC-S1.</dd>
-        <dt><span class="pill s-mute">Partial coverage</span></dt><dd>After CBDB: not every burst of the frame was acquired that date, so it is not a full-frame date.</dd>
+        <dt><span class="pill s-mute">Partial coverage</span></dt><dd>After CBDB: the pass imaged only some of the frame's bursts (the CSLC-S1 column shows e.g. 12/16 bursts imaged), so it is not a full-frame date and DISP-S1 is not expected.</dd>
         <dt><span class="pill s-mute">Not processed</span></dt><dd>CBDB marks the date <span class="mono">no_run</span>.</dd>
         <dt><span class="pill s-nocb">Not in expected list</span></dt><dd>A product exists for a date that is not expected (e.g. this month, not yet in the archive). Reported, not a problem.</dd>
         <dt><span class="pill s-brk">Break</span></dt><dd>An unplanned break: the time series restarts inside a CBDB run. The date after the gap shows as <b>Missing (break)</b>: the product from the last date before the gap to it was never made, and the table names it. Flagged and counted as missing.</dd>
@@ -479,7 +479,9 @@ function drawFrame() {
       return `<span class="pid"><span class="mono" title="${esc(id)}">…_${iso(p[0]).replaceAll("-", "")}_${iso(p[1]).replaceAll("-", "")}_v${p[6]}</span>${p[3] > 1 ? ` <span class="pill s-nocb">${p[3]} copies</span>` : ""}
         <button class="copy" data-copy="${esc(id)}" aria-label="Copy product ID">copy ID</button> <a href="${asfFrame(sel, p[1])}" target="_blank" rel="noopener">ASF</a></span>`; }).join("<br>")
     : `<span class="muted">${r.brk ? `none: no product ${iso(r.from)} → ${iso(r.d0)}` : "none"}</span>${"MN".includes(r.st) ? ` <a href="${asfFrame(sel, r.d0, r.d1)}" target="_blank" rel="noopener">ASF</a>` : ""}`;
-  const cslc = r => "MNWQS".includes(r.st) ? `<a href="${asfCslc(D, r.d0, r.d1)}" target="_blank" rel="noopener">CSLC-S1${r.n > 1 ? " (range)" : ""}</a>${r.cov ? ` <span class="muted">${r.cov[1]}/${r.cov[0]} bursts</span>` : ""}` : '<span class="muted">–</span>';
+  // Against the frame's bursts: for Partial coverage how many the pass imaged, otherwise how many have CSLC-S1
+  const covText = r => r.st === "Q" ? `${r.cov[0]}/${D.nb} bursts imaged` : `${r.cov[1]}/${Math.max(D.nb || 0, r.cov[0])} bursts with CSLC-S1`;
+  const cslc = r => "MNWQS".includes(r.st) ? `<a href="${asfCslc(D, r.d0, r.d1)}" target="_blank" rel="noopener">CSLC-S1${r.n > 1 ? " (range)" : ""}</a>${r.cov ? ` <span class="muted">${covText(r)}</span>` : ""}` : '<span class="muted">–</span>';
   $("frame").innerHTML = `<div class="fhead"><h2 class="mono" style="font-size:18px">${sel}</h2>${pills(x)}
       <a href="${asfFrame(sel)}" target="_blank" rel="noopener">All DISP-S1 for this frame in ASF Search</a></div>
     <div class="facts"><span>Pass <b>${x.pass === "A" ? "ascending" : "descending"}</b></span><span>Bursts <b>${D.nb}</b></span><span>Products <b>${fmt(x.n)}</b></span>
