@@ -1,10 +1,10 @@
 {
  "kind": "disp",
- "run_at": "2026-12-07 23:49 UTC",
+ "run_at": "2026-12-08 02:25 UTC",
  "frames": 1416,
  "products": 234403,
  "frames_missing": 68,
- "missing": 1061,
+ "missing": 1065,
  "frames_break": 3,
  "breaks": 8,
  "planned_restarts": 242,
@@ -12,5 +12,5 @@
  "stalled": 20,
  "frames_pending": 194,
  "frames_no_products": 166,
- "pending": 236
+ "pending": 234
 }
