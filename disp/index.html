@@ -193,7 +193,7 @@ const S = {"meta":{"run_at":"2026-12-08 02:35 UTC","cbdb_end":"2026-04-15","blac
 const SHARDS = {}, shardCache = new Map();
 function loadFrame(f) {
   const i = String(+f.slice(1) % S.meta.n_shards).padStart(2, "0");
-  if (!shardCache.has(i)) shardCache.set(i, fetch(`frames/${i}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  if (!shardCache.has(i)) shardCache.set(i, fetch(`frames/${i}.json?v=${encodeURIComponent(META.generated)}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(d => Object.assign(SHARDS, d)).catch(e => { shardCache.delete(i); throw e; }));
   return shardCache.get(i);
 }
