@@ -225,6 +225,8 @@ const pills = (x, o = null) => o ? ({ miss: `<span class="pill s-miss">${fmt(x.m
   x.n && !x.miss && !x.brk && !x.pend && !x.stall ? `<span class="pill s-ok">OK</span>` : ""].join(" ");
 // A number clicked in the monthly report: { m: "YYYY-MM", st: status letter }. While set, the map and frame list show
 // the frames behind that number (the Orbit filter still applies) and the dates table opens on that month
+// monthly report sorting: click a header (largest first; Month: newest first); click again to flip
+let mSortKey = "month", mSortDir = 1;
 let monthSel = null;
 // what a monthly-report number means, shown with the selection
 const MNOTE = { M: "Dates the plot shows as missing; the dates table lists them.", N: "Recent dates still within the lag; the dates table lists them.",
@@ -518,21 +520,24 @@ function drawFrame() {
 }
 
 function drawMonths() {
-  const ms = MONTHS.filter(m => m.month >= "2016-07" && m.month <= new Date(asOf).toISOString().slice(0, 7)).reverse();
+  const ms = MONTHS.filter(m => m.month >= "2016-07" && m.month <= new Date(asOf).toISOString().slice(0, 7))
+    .sort((a, b) => mSortKey === "month" ? mSortDir * b.month.localeCompare(a.month)
+      : mSortDir * ((b[mSortKey] || 0) - (a[mSortKey] || 0)) || b.month.localeCompare(a.month));
   const pill = (n, c) => n ? `<span class="pill s-${c}">${fmt(n)}</span>` : '<span class="muted">0</span>';
   // a number is a button: it shows the frames behind it on the map and in the frame list
   const cell = (m, st, n, label = null) => n ? `<button class="mcell" data-msel="${m.month}|${st}" aria-pressed="${monthSel?.m === m.month && monthSel?.st === st}"
     title="Show these frames on the map">${label ?? `<span class="pill s-${MSTAT[st][1]}">${fmt(n)}</span>`}</button>` : '<span class="muted">0</span>';
-  const H = [["Month", ""], ["Produced", "Dates with a DISP-S1 product (as secondary date)"],
-    ["Missing", `Expected dates with every CSLC-S1 produced but no DISP-S1 product, more than ${META.lag_days} days after the pass`],
-    ["Frames with missing", "Frames with at least one missing date that month"],
-    ["Pending", `Like missing, but the pass was in the last ${META.lag_days} days`],
-    ["Unplanned breaks", "The time series restarts inside a CBDB run (no product links the dates across the gap)"],
-    ["Blackout", "Dates in the frame's snow blackout: not processed by design, not a problem"],
-    ["S1D before start", `Sentinel-1D dates before DISP-S1 started using S1D (${META.s1d_disp_start}): not expected`],
-    ["Stalled (CSLC-S1 missing)", "After the frame's last product: the first date with missing CSLC-S1 and every date after it"],
-    ["Partial coverage", "After CBDB: Sentinel-1 did not image every burst of the frame on that pass. ASF has no SLC for the other bursts, so they have no CSLC-S1: DISP-S1 skips the date by design. Not expected, nothing to fix; rechecked every month (unlike Stalled, where the bursts were imaged but CSLC-S1 is behind)"]];
-  $("months").innerHTML = `<thead><tr>${H.map(([h, t]) => `<th scope="col"${t ? ` title="${esc(t)}"` : ""}>${h}${t ? ` <button class="info" data-info="${esc(h)}" aria-label="What ${esc(h)} means">ⓘ</button>` : ""}</th>`).join("")}</tr></thead><tbody>` +
+  const H = [["Month", "", "month"], ["Produced", "Dates with a DISP-S1 product (as secondary date)", "P"],
+    ["Missing", `Expected dates with every CSLC-S1 produced but no DISP-S1 product, more than ${META.lag_days} days after the pass`, "M"],
+    ["Frames with missing", "Frames with at least one missing date that month", "frames_missing"],
+    ["Pending", `Like missing, but the pass was in the last ${META.lag_days} days`, "N"],
+    ["Unplanned breaks", "The time series restarts inside a CBDB run (no product links the dates across the gap)", "B"],
+    ["Blackout", "Dates in the frame's snow blackout: not processed by design, not a problem", "K"],
+    ["S1D before start", `Sentinel-1D dates before DISP-S1 started using S1D (${META.s1d_disp_start}): not expected`, "S"],
+    ["Stalled (CSLC-S1 missing)", "After the frame's last product: the first date with missing CSLC-S1 and every date after it", "W"],
+    ["Partial coverage", "After CBDB: Sentinel-1 did not image every burst of the frame on that pass. ASF has no SLC for the other bursts, so they have no CSLC-S1: DISP-S1 skips the date by design. Not expected, nothing to fix; rechecked every month (unlike Stalled, where the bursts were imaged but CSLC-S1 is behind)", "Q"]];
+  const marrow = k => mSortKey === k ? (mSortDir > 0 ? " ▼" : " ▲") : "";
+  $("months").innerHTML = `<thead><tr>${H.map(([h, t, k]) => `<th scope="col"${t ? ` title="${esc(t)}"` : ""} aria-sort="${mSortKey === k ? (mSortDir > 0 ? "descending" : "ascending") : "none"}"><button class="sorth" data-msort="${k}">${h}${marrow(k)}</button>${t ? ` <button class="info" data-info="${esc(h)}" aria-label="What ${esc(h)} means">ⓘ</button>` : ""}</th>`).join("")}</tr></thead><tbody>` +
     ms.map(m => `<tr><td class="mono">${m.month}</td><td class="r">${fmt(m.P || 0)}</td><td>${cell(m, "M", m.M)}</td>
       <td>${cell(m, "M", m.frames_missing, `<span class="pill s-miss">${fmt(m.frames_missing)} frames</span>`)}</td><td>${cell(m, "N", m.N)}</td><td>${cell(m, "B", m.B)}</td>
       <td>${cell(m, "K", m.K)}</td><td>${cell(m, "S", m.S)}</td><td>${cell(m, "W", m.W)}</td><td>${cell(m, "Q", m.Q)}</td></tr>`).join("") + "</tbody>";
@@ -581,6 +586,7 @@ document.addEventListener("click", e => {
   const s = e.target.closest("[data-show]"); if (s) { show = s.dataset.show; monthSel = null; setChips(); drawMap(); drawList(); drawMonths();
     if (s.dataset.tile) $("map").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
     return; }
+  const mso = e.target.closest("[data-msort]"); if (mso) { const k = mso.dataset.msort; mSortDir = mSortKey === k ? -mSortDir : 1; mSortKey = k; drawMonths(); return; }
   const so = e.target.closest("[data-sort]"); if (so) { const k = so.dataset.sort; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; drawList(); return; }
   const d = e.target.closest("[data-dfilter]"); if (d) { dfilter = d.dataset.dfilter; drawFrame(); return; }
   const z = e.target.closest("[data-zoom]"); if (z) { if (z.dataset.zoom === "reset") { zoom = null; if (SHARDS[sel]) drawPlot(sel, SHARDS[sel]); } else plotZoom(+z.dataset.zoom); }
