@@ -77,6 +77,8 @@ td, .v { font-variant-numeric: tabular-nums; }
 .sorth { all: unset; cursor: pointer; font: inherit; color: inherit; }
 .monthsel { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13px; padding: 6px 10px; border-radius: 8px;
   background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.info { all: unset; cursor: pointer; color: var(--faint); }
+.info:hover, .info:focus-visible { color: var(--accent); }
 .mcell { all: unset; cursor: pointer; border-radius: 999px; }
 .mcell:hover .pill, .mcell:focus-visible .pill { outline: 1.5px solid var(--fg); outline-offset: 1px; }
 .mcell[aria-pressed="true"] .pill { outline: 2px solid var(--fg); outline-offset: 1px; }
@@ -159,6 +161,7 @@ dl.defs dt { white-space: nowrap; } dl.defs dd { margin: 0; color: var(--muted);
 
   <section class="box">
     <div class="boxhead"><h2>Monthly report</h2><span class="note">all frames, by acquisition month of the secondary date, every month since 2016-07 (newest first)</span></div>
+    <p class="note" id="monthinfo" hidden></p>
     <div class="scroll tall"><table id="months"></table></div>
     <details><summary>What the statuses mean</summary>
       <dl class="defs">
@@ -223,6 +226,12 @@ const pills = (x, o = null) => o ? ({ miss: `<span class="pill s-miss">${fmt(x.m
 // A number clicked in the monthly report: { m: "YYYY-MM", st: status letter }. While set, the map and frame list show
 // the frames behind that number (the Orbit filter still applies) and the dates table opens on that month
 let monthSel = null;
+// what a monthly-report number means, shown with the selection
+const MNOTE = { M: "Dates the plot shows as missing; the dates table lists them.", N: "Recent dates still within the lag; the dates table lists them.",
+  B: "The plot shows the break; the dates table marks the date after it.", W: "The dates table lists the stalled dates and links their CSLC-S1.",
+  K: "Snow blackout: not processed by design, nothing to fix. The dates table lists them; the plot does not show them.",
+  S: "Sentinel-1D dates before DISP-S1 used S1D: not expected, nothing to fix. The dates table lists them; the plot does not show them.",
+  Q: "The pass imaged only some of the frame's bursts (CSLC-S1 column: bursts imaged / frame bursts), so there is no full-frame date: not expected, nothing to fix. The dates table lists them; the plot does not show them." };
 const MSTAT = { M: ["missing", "miss"], N: ["pending", "pend"], B: ["unplanned breaks", "brk"], K: ["blackout", "blk"],
   S: ["S1D before start", "mute"], W: ["stalled", "stall"], Q: ["partial coverage", "mute"] };
 const monthCount = f => monthSel ? ((MONTHS.find(m => m.month === monthSel.m)?.by_frame || {})[monthSel.st] || {})[f] || 0 : 0;
@@ -523,7 +532,7 @@ function drawMonths() {
     ["S1D before start", `Sentinel-1D dates before DISP-S1 started using S1D (${META.s1d_disp_start}): not expected`],
     ["Stalled (CSLC-S1 missing)", "After the frame's last product: the first date with missing CSLC-S1 and every date after it"],
     ["Partial coverage", "After CBDB: the pass imaged only some of the frame's bursts, so no full-frame date to process: not expected"]];
-  $("months").innerHTML = `<thead><tr>${H.map(([h, t]) => `<th scope="col"${t ? ` title="${esc(t)}"` : ""}>${h}${t ? ' <span class="muted" aria-hidden="true">ⓘ</span>' : ""}</th>`).join("")}</tr></thead><tbody>` +
+  $("months").innerHTML = `<thead><tr>${H.map(([h, t]) => `<th scope="col"${t ? ` title="${esc(t)}"` : ""}>${h}${t ? ` <button class="info" data-info="${esc(h)}" aria-label="What ${esc(h)} means">ⓘ</button>` : ""}</th>`).join("")}</tr></thead><tbody>` +
     ms.map(m => `<tr><td class="mono">${m.month}</td><td class="r">${fmt(m.P || 0)}</td><td>${cell(m, "M", m.M)}</td>
       <td>${cell(m, "M", m.frames_missing, `<span class="pill s-miss">${fmt(m.frames_missing)} frames</span>`)}</td><td>${cell(m, "N", m.N)}</td><td>${cell(m, "B", m.B)}</td>
       <td>${cell(m, "K", m.K)}</td><td>${cell(m, "S", m.S)}</td><td>${cell(m, "W", m.W)}</td><td>${cell(m, "Q", m.Q)}</td></tr>`).join("") + "</tbody>";
@@ -534,7 +543,8 @@ function setChips() {
   document.querySelectorAll("[data-show]").forEach(b => b.setAttribute("aria-pressed", !monthSel && b.dataset.show === show));
   const box = $("monthsel");
   box.hidden = !monthSel;
-  if (monthSel) box.innerHTML = `<span>Monthly report: <b>${MSTAT[monthSel.st][0]}</b> in <b>${monthSel.m}</b> · ${fmt(FR.filter(shows).length)} frames</span>
+  if (monthSel) box.innerHTML = `<span>Monthly report: <b>${MSTAT[monthSel.st][0]}</b> in <b>${monthSel.m}</b> · ${fmt(FR.filter(shows).length)} frames.
+    ${esc(MNOTE[monthSel.st])}</span>
     <button class="chip" data-mclear="1">Clear</button>`;
 }
 function setMonth(v) {
@@ -546,15 +556,15 @@ function setMonth(v) {
   } else drawFrame();
 }
 // zoom: when the frame is picked from the list, the map flies to it (a click on the map leaves the view as it is)
-function select(f, zoom = false) {
+function select(f, fly = false) {
   const x = FR.find(v => v.f === f); if (!x || !shows(x)) return;
   sel = f; dfilter = monthSel ? "month" : "look";
-  if (monthSel) {   // the plot opens on the month, with a month either side
+  if (monthSel && "MNBW".includes(monthSel.st)) {   // the plot opens on the month, with a month either side
     const m0 = (Date.UTC(+monthSel.m.slice(0, 4), +monthSel.m.slice(5, 7) - 1, 1) - EPOCH) / DAY;
     zoomFrame = f; zoom = [m0 - 31, m0 + 62];
   }
   drawMap(); drawList(); drawFrame();
-  if (zoom) map.flyToBounds(L.latLngBounds(ll(geom.get(f))), { padding: [60, 60], maxZoom: 7,
+  if (fly) map.flyToBounds(L.latLngBounds(ll(geom.get(f))), { padding: [60, 60], maxZoom: 7,
     duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : .8 });
 }
 document.addEventListener("click", e => {
@@ -562,6 +572,9 @@ document.addEventListener("click", e => {
   if (c) { navigator.clipboard?.writeText(c.dataset.copy).then(() => c.textContent = "copied", () => c.textContent = "select the ID to copy"); return; }
   const t = e.target.closest("[data-f]"); if (t) return select(t.dataset.f, true);
   const o = e.target.closest("[data-orbit]"); if (o) { orbit = o.dataset.orbit; setChips(); drawMap(); drawList(); return; }
+  const inf = e.target.closest("[data-info]"); if (inf) { const box = $("monthinfo"), t = inf.closest("th").title;
+    box.hidden = !box.hidden && box.dataset.h === inf.dataset.info; box.dataset.h = inf.dataset.info;
+    box.innerHTML = `<b>${esc(inf.dataset.info)}</b>: ${esc(t)}`; return; }
   const ms = e.target.closest("[data-msel]"); if (ms) { const [m, st] = ms.dataset.msel.split("|");
     return setMonth(monthSel?.m === m && monthSel?.st === st ? null : { m, st }); }
   if (e.target.closest("[data-mclear]")) return setMonth(null);
