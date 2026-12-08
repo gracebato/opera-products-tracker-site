@@ -526,7 +526,7 @@ function burstPanel(D) {
     <p class="note">${n("a") + n("A")} of ${rows.length} bursts imaged · ${n("a")} with CSLC-S1 · ${n("-")} not imaged. Coloured on the map above.
       <a href="${asfSlcDay(sel, burstDay)}" target="_blank" rel="noopener">Every Sentinel-1 SLC over this frame that day in ASF Search</a></p>
     <p class="note">${D.esa?.[burstDay] ? `<span class="pill s-esa">SLC at ESA, not ASF</span> ESA's catalogue has ${D.esa[burstDay].length > 1 ? "these SLCs" : "this SLC"} of the pass, which ASF does not:
-      ${D.esa[burstDay].map(n => `<span class="ids">${esc(n)}</span>`).join(", ")}. ASF may be missing ${D.esa[burstDay].length > 1 ? "them" : "it"}: check and report it. ` : n("-") ? "ESA's catalogue was checked too and has no other SLC of this pass: Sentinel-1 did not image these bursts. " : ""}
+      ${D.esa[burstDay].map(n => `<span class="ids">${esc(n)}</span>`).join(", ")}. ASF may be missing ${D.esa[burstDay].length > 1 ? "them" : "it"}: check and report it. ` : n("-") && st === "Q" ? "Checked in ESA's catalogue: the same SLCs as ASF, so Sentinel-1 did not image the hatched bursts. " : ""}
       <a href="${esaLink(sel, burstDay)}" target="_blank" rel="noopener">ESA's catalogue (Copernicus Data Space) for this frame that day</a></p>
     <div class="legend">${Object.values(BSTATE).map(([t, c]) => `<span class="pill s-${c}">${t}</span>`).join("")}</div>
     <div class="scroll"><table><thead><tr><th>Burst</th><th>Status</th><th>SLC</th><th>CSLC-S1</th></tr></thead><tbody>` +
