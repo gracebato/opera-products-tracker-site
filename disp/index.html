@@ -478,7 +478,7 @@ function frameRows(f, D) {
 }
 // ---------- Bursts of one date (D.bd: [SLC IDs, a character per frame burst]): a table and footprints on the map
 // [label, pill class, map colour]
-const BSTATE = { "-": ["not imaged: no SLC in ASF", "mute", "--faint"], a: ["CSLC-S1 made", "ok", "--ok"], A: ["imaged, CSLC-S1 missing", "stall", "--stall"] };
+const BSTATE = { "-": ["not imaged: no SLC in ASF", "miss", "--miss"], a: ["CSLC-S1 made", "ok", "--ok"], A: ["imaged, CSLC-S1 missing", "stall", "--stall"] };
 const slcLink = id => id ? `<a href="https://search.asf.alaska.edu/#/?dataset=SENTINEL-1&searchType=List%20Search&searchList=${encodeURIComponent(id)}&resultsLoaded=true" target="_blank" rel="noopener" title="Open this SLC in ASF Search">${esc(id)}</a>` : '<span class="muted">none</span>';
 function burstRows(D, day) {
   const [slcs, code] = D.bd[day];
@@ -528,7 +528,7 @@ async function drawBurstMap() {
   for (const r of rows) {
     const g = geo[r.b]; if (!g) continue;
     const col = css(BSTATE[r.k][2]), none = r.k === "-";
-    L.polygon(ll(bring(g)), { color: col, weight: none ? 2 : 1, dashArray: none ? "4 3" : null, fillColor: col, fillOpacity: none ? .08 : .6 })
+    L.polygon(ll(bring(g)), { color: col, weight: none ? 2 : 1, fillColor: col, fillOpacity: .6 })
       .bindTooltip(`<b>${r.b}</b> · ${iso(day)}<br>${BSTATE[r.k][0]}${r.slc ? `<br>${esc(r.slc)}` : ""}`, { sticky: true }).addTo(burstLayer);
   }
   burstLayer.addTo(map);
