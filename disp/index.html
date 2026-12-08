@@ -525,10 +525,12 @@ async function drawBurstMap() {
   if (sel !== f || burstDay !== day) return;
   if (burstLayer) burstLayer.remove();
   burstLayer = L.featureGroup();
-  for (const r of rows) {
+  // the bursts that need attention stand out: not imaged solid red with a heavy outline, drawn last (on top); made ones faint
+  const look = { "-": { weight: 3, fillOpacity: .85, outline: "--fg" }, A: { weight: 2, fillOpacity: .75, outline: "--fg" }, a: { weight: 1, fillOpacity: .25 } };
+  for (const r of [...rows].sort((p, q) => "a A -".indexOf(p.k) - "a A -".indexOf(q.k))) {
     const g = geo[r.b]; if (!g) continue;
-    const col = css(BSTATE[r.k][2]), none = r.k === "-";
-    L.polygon(ll(bring(g)), { color: col, weight: none ? 2 : 1, fillColor: col, fillOpacity: .6 })
+    const col = css(BSTATE[r.k][2]), st = look[r.k];
+    L.polygon(ll(bring(g)), { color: st.outline ? css(st.outline) : col, weight: st.weight, fillColor: col, fillOpacity: st.fillOpacity })
       .bindTooltip(`<b>${r.b}</b> · ${iso(day)}<br>${BSTATE[r.k][0]}${r.slc ? `<br>${esc(r.slc)}` : ""}`, { sticky: true }).addTo(burstLayer);
   }
   burstLayer.addTo(map);
