@@ -1,6 +1,6 @@
 {
  "kind": "disp",
- "run_at": "2026-12-08 02:35 UTC",
+ "run_at": "2026-12-08 02:57 UTC",
  "frames": 1416,
  "products": 234403,
  "frames_missing": 68,
@@ -12,5 +12,7 @@
  "stalled": 20,
  "frames_pending": 194,
  "frames_no_products": 166,
- "pending": 234
+ "pending": 234,
+ "frames_esa": 49,
+ "esa": 123
 }
