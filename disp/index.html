@@ -332,6 +332,8 @@ new OutlineControl({ position: "topright" }).addTo(map);
 showOutline(true);
 // frame outlines, coloured by status; click to open the frame
 let frameLayer = null, burstDay = null, burstLayer = null;   // burstDay: the date whose bursts are shown
+// a frame picked under a monthly-report selection opens on the bursts of its latest date with that status that month
+let autoBurst = false;
 const ll = ring => ring.map(([x, y]) => [y, x > 0 ? x - 360 : x]);
 function drawMap() {
   if (frameLayer) frameLayer.remove();
@@ -531,6 +533,11 @@ function drawFrame() {
       () => { if (sel === want) $("frame").innerHTML = `<div class="empty">Could not load ${esc(want)}'s dates. Reload the page to try again.</div>`; });
     return;
   }
+  if (autoBurst) {
+    autoBurst = false;
+    const ds = monthSel ? D.rows.filter(q => q[1] === monthSel.st && iso(q[0]).slice(0, 7) === monthSel.m && D.bd?.[q[0]]).map(q => q[0]) : [];
+    if (ds.length) { burstDay = ds[ds.length - 1]; queueMicrotask(drawBurstMap); }
+  }
   const runs = frameRows(sel, D), restarts = D.breaks.filter(b => b[2]).length;
   const inMonth = r => monthSel && iso(r.d1).slice(0, 7) >= monthSel.m && iso(r.d0).slice(0, 7) <= monthSel.m;
   const want = r => dfilter === "month" ? inMonth(r) : dfilter === "all" ? true : dfilter === "miss" ? r.st === "M" : dfilter === "pend" ? r.st === "N"
@@ -622,7 +629,8 @@ function setMonth(v) {
 // zoom: when the frame is picked from the list, the map flies to it (a click on the map leaves the view as it is)
 function select(f, fly = false) {
   const x = FR.find(v => v.f === f); if (!x || !shows(x)) return;
-  if (f !== sel) { burstDay = null; drawBurstMap(); }
+  autoBurst = !!monthSel && "QMNW".includes(monthSel.st);
+  if (f !== sel || autoBurst) { burstDay = null; drawBurstMap(); }
   sel = f; dfilter = monthSel ? "month" : "look";
   if (monthSel && "MNBW".includes(monthSel.st)) {   // the plot opens on the month, with a month either side
     const m0 = (Date.UTC(+monthSel.m.slice(0, 4), +monthSel.m.slice(5, 7) - 1, 1) - EPOCH) / DAY;
