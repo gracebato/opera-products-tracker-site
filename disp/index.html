@@ -28,7 +28,7 @@
   --land: #2a2a27; --land-edge: #3d3c37; --dim: #3a3935; color-scheme: dark; }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--f-ui); }
-main { max-width: 1180px; margin: 0 auto; padding-block: 12px 40px;
+main { max-width: 1440px; margin: 0 auto; padding-block: 12px 40px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   display: grid; gap: 12px; }
 a { color: var(--link); }
@@ -40,6 +40,9 @@ td, .v { font-variant-numeric: tabular-nums; }
 .meta { color: var(--faint); font-size: 12.5px; margin-top: 2px; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr)); gap: 8px; }
+/* wide screens: every card on one line */
+@media (min-width: 900px) { .tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+  .tile .v { font-size: 19px; } .tile .k, .tile .d { font-size: 11.5px; } }
 .tile { background: var(--card); border-radius: 8px; padding: 7px 10px; display: grid; gap: 0; align-content: start;
   border: 1.5px solid transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .tile:hover { border-color: var(--line-2); }
@@ -498,13 +501,15 @@ function asfSlcDay(f, day) {
   const wkt = `POLYGON((${x0} ${y0},${x1} ${y0},${x1} ${y1},${x0} ${y1},${x0} ${y0}))`;
   return `https://search.asf.alaska.edu/#/?dataset=SENTINEL-1&productTypes=SLC&beamModes=IW&polygon=${encodeURIComponent(wkt)}&start=${asfTime(day)}&end=${asfTime(day + 1)}&resultsLoaded=true`;
 }
-// Dates with a burst not imaged (no SLC) or without CSLC-S1, oldest first
-const incompleteDays = D => Object.entries(D.bd || {}).filter(([, [, c]]) => /[-A-Z]/.test(c)).map(([d]) => +d).sort((a, b) => a - b);
+// Expected dates with a burst not imaged (no SLC) or without CSLC-S1, oldest first; dates not expected anyway (S1D before
+// DISP-S1 used it, blackout, not processed) are left out
+const incompleteDays = D => { const st = new Map(D.rows.map(r => [r[0], r[1]]));
+  return Object.entries(D.bd || {}).filter(([d, [, c]]) => /[-A-Z]/.test(c) && !"SKR".includes(st.get(+d))).map(([d]) => +d).sort((a, b) => a - b); };
 function burstDates(D) {
   const ds = incompleteDays(D).reverse(); if (!ds.length) return "";
   const tag = d => { const c = D.bd[d][1], no = (c.match(/-/g) || []).length, miss = (c.match(/[A-Z]/g) || []).length;
     return `${iso(d)} · ${no ? `${no} not imaged` : ""}${no && miss ? ", " : ""}${miss ? `${miss} no CSLC-S1` : ""}`; };
-  return `<div class="bline"><span>Dates with bursts not imaged or without CSLC-S1 (${ds.length}), newest first:</span>${ds.slice(0, 30).map(d =>
+  return `<div class="bline"><span>Expected dates with bursts not imaged or without CSLC-S1 (${ds.length}), newest first:</span>${ds.slice(0, 30).map(d =>
     `<button class="chip sm" data-bd="${d}" aria-pressed="${burstDay === d}">${tag(d)}</button>`).join("")}${ds.length > 30 ? ` <span class="muted">+${ds.length - 30} older (All dates)</span>` : ""}</div>`;
 }
 // The same ESA catalogue search the check makes (Copernicus Data Space OData: IW SLCs over the frame that day)
@@ -515,8 +520,9 @@ function esaLink(f, day) {
 }
 function burstPanel(D) {
   if (burstDay == null || !D.bd?.[burstDay]) return "";
-  const rows = burstRows(D, burstDay), n = k => rows.filter(r => r.k === k).length;
+  const rows = burstRows(D, burstDay), n = k => rows.filter(r => r.k === k).length, st = D.rows.find(r => r[0] === burstDay)?.[1];
   return `<div class="boxhead" id="burstbox"><h2>${sel} bursts on ${iso(burstDay)}</h2><button class="chip" data-bclose="1">Close</button></div>
+    ${"SKR".includes(st) ? `<p class="note"><span class="pill s-${ST[st][1]}">${ST[st][0]}</span> DISP-S1 does not use this date, so nothing here is flagged; the bursts are shown for reference.</p>` : ""}
     <p class="note">${n("a") + n("A")} of ${rows.length} bursts imaged · ${n("a")} with CSLC-S1 · ${n("-")} not imaged. Coloured on the map above.
       <a href="${asfSlcDay(sel, burstDay)}" target="_blank" rel="noopener">Every Sentinel-1 SLC over this frame that day in ASF Search</a></p>
     <p class="note">${D.esa?.[burstDay] ? `<span class="pill s-esa">SLC at ESA, not ASF</span> ESA's catalogue has ${D.esa[burstDay].length > 1 ? "these SLCs" : "this SLC"} of the pass, which ASF does not:
