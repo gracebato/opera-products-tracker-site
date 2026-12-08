@@ -58,6 +58,7 @@ td, .v { font-variant-numeric: tabular-nums; }
 
 .filters { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
 .fgroup { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.find { font: inherit; font-size: 13px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
 .fgroup > span { font-size: 12px; color: var(--muted); margin-right: 2px; }
 .chip { border: 1px solid var(--line-2); background: var(--panel); color: var(--fg); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
@@ -142,6 +143,7 @@ dl.defs dt { white-space: nowrap; } dl.defs dd { margin: 0; color: var(--muted);
         <button class="chip" data-show="look">Needs a look</button><button class="chip" data-show="miss">Missing</button>
         <button class="chip" data-show="pend">Pending</button><button class="chip" data-show="brk">Break</button>
         <button class="chip" data-show="stall">Stalled</button><button class="chip" data-show="none">No products</button><button class="chip" data-show="all">All frames</button></div>
+      <div class="fgroup"><label for="find"><span>Find</span></label><input type="search" id="find" class="find" size="10" placeholder="F16938" aria-describedby="findmsg"><span id="findmsg" class="note" aria-live="polite"></span></div>
     </div>
     <div class="monthsel" id="monthsel" hidden></div>
     <div class="top">
@@ -572,6 +574,19 @@ function select(f, fly = false) {
   if (fly) map.flyToBounds(L.latLngBounds(ll(geom.get(f))), { padding: [60, 60], maxZoom: 7,
     duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : .8 });
 }
+// Find a frame by ID (F16938, f16938 or 16938): if the filters hide it, they go back to every frame; then it opens
+function findFrame() {
+  const q = $("find").value.trim().toUpperCase(), m = q.match(/^F?0*(\d{1,5})$/), msg = $("findmsg");
+  msg.textContent = "";
+  if (!q) return;
+  const f = m && `F${m[1].padStart(5, "0")}`, x = m && FR.find(v => v.f === f);
+  if (!x) { msg.textContent = m ? `${f} is not a DISP-S1 frame` : "Enter a frame ID, e.g. F16938"; return; }
+  if (!shows(x)) { orbit = "all"; show = "all"; monthSel = null; setChips(); drawMap(); drawList(); drawMonths(); }
+  select(f, true);
+}
+$("find").addEventListener("change", findFrame);
+$("find").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); findFrame(); } });
+
 document.addEventListener("click", e => {
   const c = e.target.closest("[data-copy]");
   if (c) { navigator.clipboard?.writeText(c.dataset.copy).then(() => c.textContent = "copied", () => c.textContent = "select the ID to copy"); return; }
